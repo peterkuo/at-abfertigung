@@ -51,3 +51,11 @@
 - 本批依產線規範僅完成本機建置與提交；由 **GH 發布員** 接手建倉、推送 `main`、啟用 GitHub Pages、驗證線上服務並投遞 `directory-queue`。
 - 實機待測：iPhone Safari / Android Chrome 主畫面安裝、實體手機 A4 列印預覽。
 - 轉正前必做：依 `webapp-kit/docs/PERSONA-QA.md` 完成假人驗貨並補齊全 18 語系 UI。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T17:32:12.933Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/at-abfertigung（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/at-abfertigung/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs at-abfertigung --sync --queue` 投遞至 `webApps` 待合批收錄。
