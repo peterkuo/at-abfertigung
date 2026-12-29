@@ -59,3 +59,7 @@
 - **正式網址**：https://peterkuo.github.io/at-abfertigung/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs at-abfertigung --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 回歸檢查
+
+讓長標題及署名自動換行，避免窄螢幕遮住說明鍵。
