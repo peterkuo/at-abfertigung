@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "status": "confirmed",
+  "device": "general",
+  "checkedVersion": "v003",
+  "sources": [
+    {
+      "id": "devices",
+      "kind": "approved",
+      "source": "webapp-kit/design.md",
+      "section": "適用範圍與裝置優先順序",
+      "scope": "奧地利 Abfertigung Neu（BMSVG 1.53% 雇主提撥、第 2 個月起算、14／12 薪、36 個月領現門檻、6% 單一稅率 vs. 0% 免稅續存）與 Abfertigung Alt（AngG § 23 舊制 2–12 個月資遣費、自願離職歸零、6% 單一稅率）2026 之桌機雙欄、手機觸控與 A4 列印",
+      "reason": "一般全裝置法規試算工具，支援桌機鍵盤、手機觸控、de／en／zh-TW 切換與離線保存",
+      "version": "R219 r3"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "at-abfertigung-2026",
+      "name": "奧地利 Abfertigung Neu 與 Alt 離職金 2026 即時試算、情境預設、CSV 匯出與 A4 列印",
+      "sources": [
+        "devices"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              360,
+              740
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（稅前離職金、6% 單一稅後淨額、年提撥／舊制月數）與完整明細",
+          "fallback": "保留完整欄位輸入、四組情境預設與純文字複製區",
+          "reason": "行動裝置快速比較奧地利新舊制離職金（BMSVG 1.53% 與 AngG § 23）稅前與 6% 稅後淨額"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              740,
+              360
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "橫向檢視後無水平捲軸或遮擋，所有互動熱區 ≥ 36px",
+          "fallback": "保留垂直捲動與完整輸入對應",
+          "reason": "行動裝置橫向檢視與平板分割畫面"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              1920,
+              1080
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "1280×800 左欄輸入右欄結果一屏收斂，支援鍵盤輸入、CSV 匯出與乾淨 A4 列印",
+          "fallback": "窄視窗自動退回單欄堆疊，保留全部功能",
+          "reason": "桌面瀏覽器核對奧地利 2026 新舊制離職金條文、36 個月領現資格與列印存檔"
+        }
+      ]
+    }
+  ]
+}

@@ -1,520 +1,512 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const STORAGE_KEY = 'at-abfertigung.state';
-const LANG_STORAGE_KEY = 'at-abfertigung.language';
+(() => {
+  const calc = globalThis.atAbfertigungCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const languageSelect = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const toastUndo = el('toastUndo');
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-let toastTimer = 0;
-let undoSnapshot = null;
-let activeTab = 'inputs';
-let activePreset = 'standard';
-
-function getLang() {
-  return document.documentElement.lang === 'de' ? 'de' : 'en';
-}
-
-function tMsg(key, vars = null) {
-  const dict = messages[getLang()] || messages.en;
-  let text = dict[key] ?? messages.en[key] ?? '';
-  if (vars) {
-    for (const [k, v] of Object.entries(vars)) {
-      text = text.replaceAll(`{${k}}`, String(v));
-    }
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  return text;
-}
 
-function showToast(message, undoState = null, durationMs = 2600) {
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  if (toastText) toastText.textContent = String(message ?? '');
-  undoSnapshot = undoState ? { ...undoState } : null;
-  if (toastUndo) toastUndo.hidden = !undoSnapshot;
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-    undoSnapshot = null;
-    if (toastUndo) toastUndo.hidden = true;
-  }, undoSnapshot ? 4500 : durationMs);
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return defaultState();
-    return {
-      ...defaultState(),
-      grossMonthlyCents: Math.max(0, Math.round(Number(parsed.grossMonthlyCents) || 0)),
-      salariesPerYear: parsed.salariesPerYear === 12 ? 12 : 14,
-      startDate: typeof parsed.startDate === 'string' ? parsed.startDate : defaultState().startDate,
-      endDate: typeof parsed.endDate === 'string' ? parsed.endDate : defaultState().endDate,
-      priorMonths: Math.max(0, Math.min(600, Math.round(Number(parsed.priorMonths) || 0))),
-      priorBalanceCents: Math.max(0, Math.round(Number(parsed.priorBalanceCents) || 0)),
-      annualReturnBps: Math.max(0, Math.min(1500, Math.round(Number(parsed.annualReturnBps) || 0))),
-      exitReason: EXIT_REASONS.some(r => r.id === parsed.exitReason) ? parsed.exitReason : 'employer_termination',
-      firstMonthExempt: parsed.firstMonthExempt !== false,
-      parentalPartTime: Boolean(parsed.parentalPartTime),
-      fiveYearDormant: Boolean(parsed.fiveYearDormant)
-    };
-  } catch {
-    return defaultState();
-  }
-}
-
-let state = loadState();
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
-}
-
-function formatInputMoney(cents, lang) {
-  if (!cents) return '';
-  const euros = (cents / 100).toFixed(2);
-  return lang === 'de' ? euros.replace('.', ',') : euros;
-}
-
-function formatInputPct(bps, lang) {
-  if (!bps) return '';
-  const pct = (bps / 100).toFixed(1);
-  return lang === 'de' ? pct.replace('.', ',') : pct;
-}
-
-function parsePctToBps(raw) {
-  const normalized = String(raw ?? '').replace(',', '.').replace(/[^\d.]/g, '');
-  const val = Number(normalized);
-  if (!Number.isFinite(val) || val < 0) return 0;
-  return Math.min(1500, Math.round(val * 100));
-}
-
-function syncInputsFromState() {
-  const lang = getLang();
-  el('grossMonthly').value = formatInputMoney(state.grossMonthlyCents, lang);
-  el('startDate').value = state.startDate;
-  el('endDate').value = state.endDate;
-  el('priorMonths').value = state.priorMonths ? String(state.priorMonths) : '';
-  el('priorBalance').value = formatInputMoney(state.priorBalanceCents, lang);
-  el('annualReturn').value = formatInputPct(state.annualReturnBps, lang);
-  el('exitReason').value = state.exitReason;
-  el('firstMonthExempt').checked = Boolean(state.firstMonthExempt);
-  el('parentalPartTime').checked = Boolean(state.parentalPartTime);
-  el('fiveYearDormant').checked = Boolean(state.fiveYearDormant);
-  el('sal14Btn').classList.toggle('is-selected', state.salariesPerYear === 14);
-  el('sal12Btn').classList.toggle('is-selected', state.salariesPerYear === 12);
-}
-
-function updatePresetPills() {
-  const map = {
-    standard: el('presetStandard'),
-    shortTenure: el('presetShort'),
-    resignation: el('presetResign')
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-  for (const [key, btn] of Object.entries(map)) {
-    if (btn) btn.classList.toggle('is-active', activePreset === key);
-  }
-}
 
-function render() {
-  const lang = getLang();
-  const res = calculateAbfertigung(state);
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'de';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-  // Check LAW_META.reviewDue cross-year warning (R130 / R196)
-  const reviewBanner = el('lawReviewBanner');
-  const reviewText = el('lawReviewText');
-  const duePassed = isLawReviewDue(new Date());
-  if (reviewBanner && reviewText) {
-    reviewBanner.hidden = !duePassed;
-    if (duePassed) {
-      reviewText.textContent = tMsg('lawReviewWarn', { due: LAW_META.reviewDue });
-    }
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.de || {};
   }
 
-  // Span summary
-  const spanEl = el('spanSummary');
-  if (res.dateValid) {
-    spanEl.classList.remove('is-error');
-    spanEl.textContent = tMsg('spanSummary', {
-      cal: res.calendarMonths,
-      contrib: res.contribMonthsCurrent
+  function formatEurCents(cents) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const sep = currentLang === 'de' ? '.' : ',';
+    const dec = currentLang === 'de' ? ',' : '.';
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    return (neg ? '-€ ' : '€ ') + grouped + dec + rem;
+  }
+
+  function setLang(lang, persist = true) {
+    currentLang = (lang === 'en' || lang === 'zh-TW') ? lang : 'de';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
     });
-  } else {
-    spanEl.classList.add('is-error');
-    spanEl.textContent = tMsg('spanInvalid');
-  }
-
-  // Hero gross capital & rate
-  el('grossCapitalValue').textContent = formatEuroCents(res.grossCapitalCents, lang);
-  el('monthlyRateMeta').textContent = tMsg('monthlyRateMeta', {
-    monthly: formatEuroCents(res.monthlyEffectiveContribCents, lang),
-    annual: formatEuroCents(res.annualContribCents, lang)
-  });
-
-  // Eligibility badge & 36-month meter
-  const badge = el('eligibilityBadge');
-  badge.textContent = tMsg(res.isPayoutEligible ? 'badgeEligible' : 'badgeLocked');
-  badge.classList.toggle('is-ok', res.isPayoutEligible);
-  badge.classList.toggle('is-warn', !res.isPayoutEligible);
-
-  el('meterProgress').textContent = tMsg('meterProgress', { total: res.totalContribMonths });
-  const bar = el('meterBar');
-  const pct = Math.min(100, Math.round((res.totalContribMonths / 36) * 100));
-  bar.style.width = `${pct}%`;
-  bar.classList.toggle('is-warn', !res.isPayoutEligible);
-
-  let verdictKey = 'verdictEligible36';
-  if (res.isPayoutEligible && res.statutoryImmediate) verdictKey = 'verdictEligibleStatutory';
-  else if (!res.isPayoutEligible && res.lockReason === 'both_missing') verdictKey = 'verdictLockedBoth';
-  else if (!res.isPayoutEligible && res.lockReason === 'under_36_months') verdictKey = 'verdictLockedMonths';
-  else if (!res.isPayoutEligible && res.lockReason === 'non_qualifying_exit') verdictKey = 'verdictLockedExit';
-  el('eligibilityVerdict').textContent = tMsg(verdictKey, {
-    total: res.totalContribMonths,
-    missing: res.monthsRemaining
-  });
-
-  // Breakdown
-  el('contribSumValue').textContent = formatEuroCents(res.employerContribCents, lang);
-  el('priorSumValue').textContent = formatEuroCents(res.priorBalanceCents, lang);
-  el('gainSumValue').textContent = formatEuroCents(res.investmentGainCents, lang);
-
-  // Cash vs Transfer comparison
-  const cashBox = el('cashOptionBox');
-  const cashTag = el('cashTag');
-  cashBox.classList.toggle('is-locked', !res.isPayoutEligible);
-  cashTag.textContent = tMsg(res.isPayoutEligible ? 'optCashTag' : 'optCashLocked');
-  el('netPayoutValue').textContent = formatEuroCents(res.netPayoutCents, lang);
-  el('taxAmountValue').textContent = `− ${formatEuroCents(res.taxCents, lang)}`;
-  el('cashOptionNote').textContent = tMsg(res.isPayoutEligible ? 'optCashNoteOpen' : 'optCashNoteLocked');
-
-  el('transferValue').textContent = formatEuroCents(res.transferCents, lang);
-  el('taxSavedValue').textContent = `+ ${formatEuroCents(res.taxSavedCents, lang)}`;
-
-  // Disclaimers & print header
-  const disclaimer = tMsg('disclaimerText', { taxYear: LAW_META.taxYear });
-  el('mainDisclaimer').textContent = disclaimer;
-  el('dialogDisclaimer').textContent = disclaimer;
-  el('printSub').textContent = tMsg('printSub', { taxYear: LAW_META.taxYear });
-
-  // Mobile sticky bar
-  el('mobileBarBadge').textContent = `${tMsg(res.isPayoutEligible ? 'badgeEligible' : 'badgeLocked')} · ${res.totalContribMonths}/36`;
-  el('mobileBarAmount').textContent = res.isPayoutEligible
-    ? `${formatEuroCents(res.netPayoutCents, lang)} / ${formatEuroCents(res.transferCents, lang)}`
-    : formatEuroCents(res.transferCents, lang);
-
-  updatePresetPills();
-}
-
-function setTab(name) {
-  activeTab = name === 'results' ? 'results' : 'inputs';
-  const showInputs = activeTab === 'inputs';
-  el('tabInputs').setAttribute('aria-selected', String(showInputs));
-  el('tabResults').setAttribute('aria-selected', String(!showInputs));
-  el('panelInputs').classList.toggle('is-active', showInputs);
-  el('panelResults').classList.toggle('is-active', !showInputs);
-  el('mobileBar').classList.toggle('is-hidden-bar', !showInputs);
-}
-
-// Language initialization (R127: inside dialog)
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(LANG_STORAGE_KEY)); } catch {}
-el('version').textContent = RELEASE;
-languageSelect.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) {
-  languageSelect.add(new Option(text.name, code));
-}
-
-function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  languageSelect.options[0].textContent = t.auto;
-  languageSelect.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (t[key] !== undefined) node.textContent = t[key];
-  }
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'at-abfertigung', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  syncInputsFromState();
-  render();
-}
-
-languageSelect.onchange = () => {
-  choice = matchLanguage(languageSelect.value);
-  try {
-    if (choice) localStorage.setItem(LANG_STORAGE_KEY, choice);
-    else localStorage.removeItem(LANG_STORAGE_KEY);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => {
-  if (!choice) translate();
-});
-
-// Wire controls
-el('help').onclick = () => dialog.showModal();
-el('tabInputs').onclick = () => setTab('inputs');
-el('tabResults').onclick = () => setTab('results');
-el('mobileViewBtn').onclick = () => setTab('results');
-
-el('sal14Btn').onclick = () => {
-  state.salariesPerYear = 14;
-  activePreset = null;
-  saveState();
-  syncInputsFromState();
-  render();
-};
-
-el('sal12Btn').onclick = () => {
-  state.salariesPerYear = 12;
-  activePreset = null;
-  saveState();
-  syncInputsFromState();
-  render();
-};
-
-el('grossMonthly').oninput = () => {
-  state.grossMonthlyCents = parseEuroToCents(el('grossMonthly').value);
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('startDate').oninput = () => {
-  state.startDate = el('startDate').value;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('endDate').oninput = () => {
-  state.endDate = el('endDate').value;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('priorMonths').oninput = () => {
-  const n = Math.max(0, Math.min(600, Math.round(Number(el('priorMonths').value.replace(/[^\d]/g, '')) || 0)));
-  state.priorMonths = n;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('priorBalance').oninput = () => {
-  state.priorBalanceCents = parseEuroToCents(el('priorBalance').value);
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('annualReturn').oninput = () => {
-  state.annualReturnBps = parsePctToBps(el('annualReturn').value);
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('exitReason').onchange = () => {
-  state.exitReason = el('exitReason').value;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('firstMonthExempt').onchange = () => {
-  state.firstMonthExempt = el('firstMonthExempt').checked;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('parentalPartTime').onchange = () => {
-  state.parentalPartTime = el('parentalPartTime').checked;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-el('fiveYearDormant').onchange = () => {
-  state.fiveYearDormant = el('fiveYearDormant').checked;
-  activePreset = null;
-  saveState();
-  render();
-};
-
-function applyPreset(key) {
-  const prev = { ...state };
-  state = { ...PRESETS[key] };
-  activePreset = key;
-  saveState();
-  syncInputsFromState();
-  render();
-  showToast(tMsg('sampleToast'), prev);
-}
-
-el('presetStandard').onclick = () => applyPreset('standard');
-el('presetShort').onclick = () => applyPreset('shortTenure');
-el('presetResign').onclick = () => applyPreset('resignation');
-el('loadSampleBtn').onclick = () => applyPreset('standard');
-
-el('resetBtn').onclick = () => {
-  const prev = { ...state };
-  state = emptyState();
-  activePreset = null;
-  saveState();
-  syncInputsFromState();
-  render();
-  showToast(tMsg('resetToast'), prev);
-};
-
-if (toastUndo) {
-  toastUndo.onclick = () => {
-    if (!undoSnapshot) return;
-    state = { ...undoSnapshot };
-    undoSnapshot = null;
-    saveState();
-    syncInputsFromState();
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
     render();
-    showToast(tMsg('restoredToast'));
-  };
-}
-
-el('printBtn').onclick = () => {
-  window.print();
-};
-
-async function copyText(text) {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {}
   }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
-  } catch {
-    return false;
+
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
   }
-}
 
-el('copyBtn').onclick = async () => {
-  const lang = getLang();
-  const res = calculateAbfertigung(state);
-  const summary = [
-    `${tMsg('appTitle')} (AT · BMSVG ${LAW_META.taxYear})`,
-    `${tMsg('grossLabel')}: ${formatEuroCents(res.grossMonthlyCents, lang)} (${res.salariesPerYear}×)`,
-    `${tMsg('meterLabel')}: ${res.totalContribMonths} / 36`,
-    `${tMsg('grossCapitalLabel')}: ${formatEuroCents(res.grossCapitalCents, lang)}`,
-    `${tMsg('netPayoutLabel')} (6% Tax): ${formatEuroCents(res.netPayoutCents, lang)}`,
-    `${tMsg('optTransferTitle')} (0% Tax): ${formatEuroCents(res.transferCents, lang)}`
-  ].join('\n');
-  const ok = await copyText(summary);
-  showToast(ok ? tMsg('copiedToast') : tMsg('shareFailed'));
-};
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
 
-el('csvBtn').onclick = () => {
-  const res = calculateAbfertigung(state);
-  const labels = {
-    colItem: tMsg('csvColItem'),
-    colValue: tMsg('csvColValue'),
-    lawYear: tMsg('csvLawYear'),
-    grossMonthly: tMsg('csvGrossMonthly'),
-    salaries: tMsg('csvSalaries'),
-    startDate: tMsg('csvStartDate'),
-    endDate: tMsg('csvEndDate'),
-    contribMonths: tMsg('csvContribMonths'),
-    exitReason: tMsg('csvExitReason'),
-    exitLabel: tMsg(`exit_${res.exitReason}`),
-    eligibility: tMsg('csvEligibility'),
-    eligibilityLabel: tMsg(res.isPayoutEligible ? 'badgeEligible' : 'badgeLocked'),
-    employerContrib: tMsg('csvEmployerContrib'),
-    priorBalance: tMsg('csvPriorBalance'),
-    investmentGain: tMsg('csvInvestmentGain'),
-    grossCapital: tMsg('csvGrossCapital'),
-    tax6Pct: tMsg('csvTax6Pct'),
-    netPayout: tMsg('csvNetPayout'),
-    taxFreeTransfer: tMsg('csvTaxFreeTransfer')
-  };
-  const csv = buildCsvContent(state, res, labels);
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.setAttribute('href', url);
-  a.setAttribute('download', `at-abfertigung-${LAW_META.taxYear}.csv`);
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
 
-// Share tool (R053: personal calculator -> inside Help dialog, no salary parameters)
-const shareBtn = el('share');
-if (shareBtn) {
-  shareBtn.onclick = async () => {
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
+
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
+
+    syncInputsToDom();
+    renderAlerts();
+
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msGrossVal', 'msNetVal', 'msMetaVal',
+      'kpiGrossVal', 'kpiNetVal', 'kpiTaxVal', 'kpiSecondaryVal',
+      'rowRegimeVal', 'rowTerminationVal', 'rowAnnualBmsvgVal', 'rowAccruedNeuVal',
+      'rowAltMonthsVal', 'rowGrossVal', 'rowTaxVal', 'rowNetVal',
+      'rowTransferVal', 'rowEligibilityVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
+      return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    const isNeu = runtime.regime === 'neu';
+    const secLabelEl = document.getElementById('kpiSecondaryLabel');
+    if (secLabelEl) secLabelEl.textContent = isNeu ? d.kpiSecondaryNeu : d.kpiSecondaryAlt;
+
+    const secondaryVal = isNeu
+      ? formatEurCents(res.annualBmsvgContribEur)
+      : `${res.altMonths} ${d.unitMonths}`;
+    const mobileMetaVal = isNeu
+      ? formatEurCents(res.annualBmsvgContribEur)
+      : `${res.altMonths}×`;
+
+    setText('msGrossVal', formatEurCents(res.grossPayoutEur));
+    setText('msNetVal', formatEurCents(res.netAfter6PctTaxEur));
+    setText('msMetaVal', mobileMetaVal);
+
+    setText('kpiGrossVal', formatEurCents(res.grossPayoutEur));
+    setText('kpiNetVal', formatEurCents(res.netAfter6PctTaxEur));
+    setText('kpiTaxVal', formatEurCents(res.taxEur));
+    setText('kpiSecondaryVal', secondaryVal);
+
+    const regLabel = isNeu ? d.regNeu : d.regAlt;
+    const termLabel = runtime.terminationType === 'mutual_agreement'
+      ? d.termMutual
+      : (runtime.terminationType === 'employee_resignation' ? d.termResign : d.termEmployer);
+
+    setText('rowRegimeVal', regLabel);
+    setText('rowTerminationVal', termLabel);
+    setText('rowAnnualBmsvgVal', isNeu ? formatEurCents(res.annualBmsvgContribEur) : d.valNotApplicable);
+    setText('rowAccruedNeuVal', isNeu ? formatEurCents(res.accruedNeuContribEur) : d.valNotApplicable);
+    setText('rowAltMonthsVal', isNeu ? d.valNotApplicable : `${res.altMonths} ${d.unitMonths}`);
+    setText('rowGrossVal', formatEurCents(res.grossPayoutEur));
+    setText('rowTaxVal', formatEurCents(res.taxEur));
+    setText('rowNetVal', formatEurCents(res.netAfter6PctTaxEur));
+    setText('rowTransferVal', isNeu ? formatEurCents(res.taxFreeTransferEur) : d.valNotApplicable);
+    setText('rowEligibilityVal', res.isCashPayoutEligible ? d.valEligibleYes : d.valEligibleNo);
+
+    let bannerCls = 'status-ok';
+    let bannerMsg = d.stNeuEligible;
+    if (isNeu) {
+      if (res.grossPayoutEur === 0 && res.annualBmsvgContribEur === 0) {
+        bannerCls = 'status-info';
+        bannerMsg = d.stZero;
+      } else if (runtime.terminationType === 'employee_resignation') {
+        bannerCls = 'status-warn';
+        bannerMsg = d.stNeuResign;
+      } else if (!res.isCashPayoutEligible) {
+        bannerCls = 'status-info';
+        bannerMsg = d.stNeuUnder36;
+      } else {
+        bannerCls = 'status-ok';
+        bannerMsg = d.stNeuEligible;
+      }
+    } else {
+      if (runtime.terminationType === 'employee_resignation') {
+        bannerCls = 'status-danger';
+        bannerMsg = d.stAltForfeit;
+      } else if (res.altMonths === 0) {
+        bannerCls = 'status-warn';
+        bannerMsg = d.stAltUnder3y;
+      } else if (res.grossPayoutEur === 0) {
+        bannerCls = 'status-info';
+        bannerMsg = d.stZero;
+      } else {
+        bannerCls = 'status-ok';
+        bannerMsg = d.stAltEligible;
       }
     }
-    const ok = await copyText(summary);
-    showToast(ok ? tMsg('shareCopied') : tMsg('shareFailed'));
-  };
-}
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
+    }
+  }
 
-function isSafeToReload() {
-  const active = document.activeElement;
-  if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT')) return false;
-  return true;
-}
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
 
-translate();
-setTab('inputs');
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
+    }
+    render();
+  }
+
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    const isNeu = runtime.regime === 'neu';
+    const regLabel = isNeu ? d.regNeu : d.regAlt;
+    const termLabel = runtime.terminationType === 'mutual_agreement'
+      ? d.termMutual
+      : (runtime.terminationType === 'employee_resignation' ? d.termResign : d.termEmployer);
+    return [
+      d.title,
+      `${d.rowRegime}: ${regLabel} | ${d.rowTermination}: ${termLabel}`,
+      `${d.kpiGross}: ${formatEurCents(r.grossPayoutEur)} | ${d.kpiTax}: ${formatEurCents(r.taxEur)} | ${d.kpiNet}: ${formatEurCents(r.netAfter6PctTaxEur)}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const isNeu = runtime.regime === 'neu';
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'de' ? 'Position' : 'Metric');
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'de' ? 'Wert' : 'Value');
+    const regLabel = isNeu ? d.regNeu : d.regAlt;
+    const termLabel = runtime.terminationType === 'mutual_agreement'
+      ? d.termMutual
+      : (runtime.terminationType === 'employee_resignation' ? d.termResign : d.termEmployer);
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblRegime, regLabel],
+      [d.lblTermination, termLabel],
+      [d.lblSalaries, runtime.salariesPerYear],
+      [d.lblMonthlyGross, runtime.monthlyGrossEur],
+      [d.lblServiceYears, runtime.serviceYears],
+      [d.lblPriorFund, runtime.priorFundBalanceEur],
+      [d.rowAnnualBmsvg, isNeu ? formatEurCents(r.annualBmsvgContribEur) : d.valNotApplicable],
+      [d.rowAccruedNeu, isNeu ? formatEurCents(r.accruedNeuContribEur) : d.valNotApplicable],
+      [d.rowAltMonths, isNeu ? d.valNotApplicable : `${r.altMonths} ${d.unitMonths}`],
+      [d.rowGross, formatEurCents(r.grossPayoutEur)],
+      [d.rowTax, formatEurCents(r.taxEur)],
+      [d.rowNet, formatEurCents(r.netAfter6PctTaxEur)],
+      [d.rowTransfer, isNeu ? formatEurCents(r.taxFreeTransferEur) : d.valNotApplicable],
+      [d.rowEligibility, r.isCashPayoutEligible ? d.valEligibleYes : d.valEligibleNo]
+    ];
+    shell.exportCsvFile('at-abfertigung-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'de' || savedLang.value === 'en' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'de';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('at-abfertigung', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

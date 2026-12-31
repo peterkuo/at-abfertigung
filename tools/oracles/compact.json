@@ -1,0 +1,145 @@
+{
+  "appId": "at-abfertigung",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "regime": "neu",
+    "terminationType": "employer_dismissal",
+    "salariesPerYear": "14",
+    "monthlyGrossEur": "4000.00",
+    "serviceYears": "10",
+    "priorFundBalanceEur": "0.00"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "4,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "100000000",
+      "extra": [
+        ["0", 0],
+        ["4000", 400000],
+        ["4000.00", 400000],
+        ["3333.33", 333333],
+        ["-1.00", null],
+        ["4000.123", null]
+      ],
+      "basis": "AT-EUR-SALARY: Strict non-negative EUR parser (0.00..1000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "regimeField": {
+        "field": "regime",
+        "outputId": "grossPayoutEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["alt", 1600000],
+        "cases": [["", null], ["mixed", null], ["bmsvg", null]],
+        "basis": "Austrian severance regime enum (neu / alt)"
+      },
+      "terminationTypeField": {
+        "field": "terminationType",
+        "outputId": "isCashPayoutEligible",
+        "evaluationDate": "2026-06-01",
+        "valid": ["employee_resignation", false],
+        "cases": [["", null], ["fired", null], ["layoff", null]],
+        "basis": "Termination type enum (employer_dismissal / mutual_agreement / employee_resignation)"
+      },
+      "salariesPerYearField": {
+        "field": "salariesPerYear",
+        "outputId": "annualBmsvgContribEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["12", 73440],
+        "cases": [["", null], ["13", null], ["15", null]],
+        "basis": "Annual salary multiplier enum for BMSVG (14 / 12)"
+      },
+      "monthlyGrossEurField": {
+        "field": "monthlyGrossEur",
+        "outputId": "annualBmsvgContribEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["5000.00", 107100],
+        "cases": [["", null], ["-100.00", null], ["1000000.01", null], ["4,000.00", null], ["4000.123", null]],
+        "basis": "Monthly gross salary in EUR (0.00..1000000.00, ungrouped, <=2dp)"
+      },
+      "serviceYearsField": {
+        "field": "serviceYears",
+        "outputId": "accruedNeuContribEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["5", 421260],
+        "cases": [["", null], ["-1", null], ["51", null], ["10.5", null]],
+        "basis": "Completed years of continuous service (integer 0..50)"
+      },
+      "priorFundBalanceEurField": {
+        "field": "priorFundBalanceEur",
+        "outputId": "grossPayoutEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["5000.00", 1349660],
+        "cases": [["", null], ["-1.00", null], ["1000000.01", null], ["5,000.00", null]],
+        "basis": "Carried-over BV-Kasse balance in EUR (0.00..1000000.00, ungrouped, <=2dp)"
+      }
+    },
+    "boundaries": {
+      "neu36MonthCliff": {
+        "field": "serviceYears",
+        "outputId": "isCashPayoutEligible",
+        "evaluationDate": "2026-06-01",
+        "before": ["2", false],
+        "at": ["3", false],
+        "after": ["4", true],
+        "basis": "BMSVG § 6(1) + § 14(2): Month 1 exempt so 3y = 35 contributory months (<36 -> false), 4y = 47 contributory months (>=36 -> true)"
+      },
+      "altZeroToOneYear": {
+        "field": "serviceYears",
+        "outputId": "accruedNeuContribEur",
+        "evaluationDate": "2026-06-01",
+        "before": ["0", 0],
+        "at": ["1", 78540],
+        "after": ["2", 164220],
+        "basis": "BMSVG Month 1 exempt: 0y=0m (€0), 1y=11m (€785.40), 2y=23m (€1,642.20)"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "Default & LAW-SPEC Case 1: Neu, €4,000 × 14, 10y, employer dismissal -> €856.80/yr BMSVG, €8,496.60 gross", {}, {"annualBmsvgContribEur": 85680, "accruedNeuContribEur": 849660, "grossPayoutEur": 849660, "taxEur": 50980, "netAfter6PctTaxEur": 798680, "taxFreeTransferEur": 849660, "altMonths": 0, "isCashPayoutEligible": true}, "4000*14*1.53%=856.80/yr; 119m/12=8496.60; 6% tax=509.80; net=7986.80"],
+    ["O02", "LAW-SPEC Case 2: Neu €10,000 prior fund (0y) -> 6% tax €600.00, net €9,400.00", {"serviceYears": "0", "priorFundBalanceEur": "10000.00"}, {"annualBmsvgContribEur": 85680, "accruedNeuContribEur": 0, "grossPayoutEur": 1000000, "taxEur": 60000, "netAfter6PctTaxEur": 940000, "taxFreeTransferEur": 1000000, "altMonths": 0, "isCashPayoutEligible": false}, "10000 * 6% = 600; 10000 - 600 = 9400; 0 current months < 36"],
+    ["O03", "LAW-SPEC Case 3: Alt, 10y, employer dismissal, €4,000 -> 4m = €16,000 gross, €960 tax, €15,040 net", {"regime": "alt", "serviceYears": "10", "terminationType": "employer_dismissal"}, {"annualBmsvgContribEur": 0, "accruedNeuContribEur": 0, "grossPayoutEur": 1600000, "taxEur": 96000, "netAfter6PctTaxEur": 1504000, "taxFreeTransferEur": 0, "altMonths": 4, "isCashPayoutEligible": true}, "AngG § 23 10y=4m; 4000*4=16000; 6%=960; net=15040"],
+    ["O04", "LAW-SPEC Case 4: Alt, 25y, employer dismissal, €4,000 -> 12m = €48,000 gross, €2,880 tax, €45,120 net", {"regime": "alt", "serviceYears": "25", "terminationType": "employer_dismissal"}, {"annualBmsvgContribEur": 0, "accruedNeuContribEur": 0, "grossPayoutEur": 4800000, "taxEur": 288000, "netAfter6PctTaxEur": 4512000, "taxFreeTransferEur": 0, "altMonths": 12, "isCashPayoutEligible": true}, "AngG § 23 25y=12m; 4000*12=48000; 6%=2880; net=45120"],
+    ["O05", "LAW-SPEC Case 5: Alt, 10y, employee resignation -> €0 forfeited", {"regime": "alt", "serviceYears": "10", "terminationType": "employee_resignation"}, {"annualBmsvgContribEur": 0, "accruedNeuContribEur": 0, "grossPayoutEur": 0, "taxEur": 0, "netAfter6PctTaxEur": 0, "taxFreeTransferEur": 0, "altMonths": 0, "isCashPayoutEligible": false}, "AngG § 23(7) employee resignation forfeits statutory severance -> €0"],
+    ["O06", "Neu, 12x salaries/yr, €4,000, 10y -> €734.40/yr BMSVG, €7,282.80 gross", {"salariesPerYear": "12"}, {"annualBmsvgContribEur": 73440, "accruedNeuContribEur": 728280, "grossPayoutEur": 728280, "taxEur": 43697, "netAfter6PctTaxEur": 684583, "taxFreeTransferEur": 728280, "altMonths": 0, "isCashPayoutEligible": true}, "4000*12*1.53%=734.40/yr; 734.40*119/12=7282.80; 6%=436.97; net=6845.83"],
+    ["O07", "Neu, mutual agreement, 5y, €3,500, 14x -> HALF_UP €3,686.03 gross", {"terminationType": "mutual_agreement", "serviceYears": "5", "monthlyGrossEur": "3500.00"}, {"annualBmsvgContribEur": 74970, "accruedNeuContribEur": 368603, "grossPayoutEur": 368603, "taxEur": 22116, "netAfter6PctTaxEur": 346487, "isCashPayoutEligible": true}, "3500*14*1.53%=749.70; 749.70*59/12=3686.025->3686.03; 6%=221.16; net=3464.87"],
+    ["O08", "Neu, employee resignation, 10y -> not cash-eligible, capital preserved in BV-Kasse", {"terminationType": "employee_resignation"}, {"annualBmsvgContribEur": 85680, "grossPayoutEur": 849660, "taxEur": 50980, "netAfter6PctTaxEur": 798680, "taxFreeTransferEur": 849660, "isCashPayoutEligible": false}, "BMSVG Rucksackprinzip: capital preserved (€8,496.60) but not immediately cash-eligible"],
+    ["O09", "Neu CLIFF: 3y = 35 contributory months (<36) -> not cash-eligible", {"serviceYears": "3"}, {"accruedNeuContribEur": 249900, "grossPayoutEur": 249900, "taxEur": 14994, "netAfter6PctTaxEur": 234906, "isCashPayoutEligible": false}, "3y*12-1=35m (<36m); 71.40*35=2499.00; 6%=149.94; net=2349.06"],
+    ["O10", "Neu CLIFF: 4y = 47 contributory months (>=36) -> cash-eligible", {"serviceYears": "4"}, {"accruedNeuContribEur": 335580, "grossPayoutEur": 335580, "taxEur": 20135, "netAfter6PctTaxEur": 315445, "isCashPayoutEligible": true}, "4y*12-1=47m (>=36m); 71.40*47=3355.80; 6%=201.35; net=3154.45"],
+    ["O11", "Neu, 1y = 11 contributory months (Month 1 exempt)", {"serviceYears": "1"}, {"accruedNeuContribEur": 78540, "grossPayoutEur": 78540, "taxEur": 4712, "netAfter6PctTaxEur": 73828, "isCashPayoutEligible": false}, "1y*12-1=11m; 71.40*11=785.40; 6%=47.12; net=738.28"],
+    ["O12", "Neu, 10y + €5,000 carried-over prior BV-Kasse balance", {"priorFundBalanceEur": "5000.00"}, {"accruedNeuContribEur": 849660, "grossPayoutEur": 1349660, "taxEur": 80980, "netAfter6PctTaxEur": 1268680, "taxFreeTransferEur": 1349660, "isCashPayoutEligible": true}, "8496.60+5000=13496.60; 6%=809.80; net=12686.80"],
+    ["O13", "Neu, €2,500/mo, 14x, 20y -> 239m HALF_UP €10,665.38", {"monthlyGrossEur": "2500.00", "serviceYears": "20"}, {"annualBmsvgContribEur": 53550, "accruedNeuContribEur": 1066538, "grossPayoutEur": 1066538, "taxEur": 63992, "netAfter6PctTaxEur": 1002546, "isCashPayoutEligible": true}, "2500*14*1.53%=535.50; 535.50*239/12=10665.375->10665.38; 6%=639.92; net=10025.46"],
+    ["O14", "Neu, €6,000/mo, 14x, 15y -> 179m €19,170.90", {"monthlyGrossEur": "6000.00", "serviceYears": "15"}, {"annualBmsvgContribEur": 128520, "accruedNeuContribEur": 1917090, "grossPayoutEur": 1917090, "taxEur": 115025, "netAfter6PctTaxEur": 1802065, "isCashPayoutEligible": true}, "6000*14*1.53%=1285.20; 107.10*179=19170.90; 6%=1150.25; net=18020.65"],
+    ["O15", "Neu cents rounding: €3,333.33, 14x, 1y -> €714.00/yr, €654.50 accrued", {"monthlyGrossEur": "3333.33", "serviceYears": "1"}, {"annualBmsvgContribEur": 71400, "accruedNeuContribEur": 65450, "grossPayoutEur": 65450, "taxEur": 3927, "netAfter6PctTaxEur": 61523, "isCashPayoutEligible": false}, "3333.33*14*1.53%=713.9993->714.00; 714*11/12=654.50; 6%=39.27; net=615.23"],
+    ["O16", "Alt CLIFF: 2y (<3y) -> 0 months (€0)", {"regime": "alt", "serviceYears": "2"}, {"altMonths": 0, "grossPayoutEur": 0, "taxEur": 0, "netAfter6PctTaxEur": 0, "isCashPayoutEligible": false}, "AngG § 23 <3y yields 0 months"],
+    ["O17", "Alt CLIFF: 3y -> 2 months (€8,000 gross, €7,520 net)", {"regime": "alt", "serviceYears": "3"}, {"altMonths": 2, "grossPayoutEur": 800000, "taxEur": 48000, "netAfter6PctTaxEur": 752000, "isCashPayoutEligible": true}, "AngG § 23 >=3y yields 2 months = 8000; 6%=480; net=7520"],
+    ["O18", "Alt CLIFF: 4y -> 2 months (€8,000 gross)", {"regime": "alt", "serviceYears": "4"}, {"altMonths": 2, "grossPayoutEur": 800000, "taxEur": 48000, "netAfter6PctTaxEur": 752000, "isCashPayoutEligible": true}, "AngG § 23 4y stays at 2 months"],
+    ["O19", "Alt CLIFF: 5y -> 3 months (€12,000 gross, €11,280 net)", {"regime": "alt", "serviceYears": "5"}, {"altMonths": 3, "grossPayoutEur": 1200000, "taxEur": 72000, "netAfter6PctTaxEur": 1128000, "isCashPayoutEligible": true}, "AngG § 23 >=5y yields 3 months = 12000; 6%=720; net=11280"],
+    ["O20", "Alt CLIFF: 9y -> 3 months (€12,000 gross)", {"regime": "alt", "serviceYears": "9"}, {"altMonths": 3, "grossPayoutEur": 1200000, "taxEur": 72000, "netAfter6PctTaxEur": 1128000, "isCashPayoutEligible": true}, "AngG § 23 9y stays at 3 months"],
+    ["O21", "Alt CLIFF: 14y -> 4 months (€16,000 gross)", {"regime": "alt", "serviceYears": "14"}, {"altMonths": 4, "grossPayoutEur": 1600000, "taxEur": 96000, "netAfter6PctTaxEur": 1504000, "isCashPayoutEligible": true}, "AngG § 23 14y stays at 4 months"],
+    ["O22", "Alt CLIFF: 15y -> 6 months (€24,000 gross, €22,560 net)", {"regime": "alt", "serviceYears": "15"}, {"altMonths": 6, "grossPayoutEur": 2400000, "taxEur": 144000, "netAfter6PctTaxEur": 2256000, "isCashPayoutEligible": true}, "AngG § 23 >=15y yields 6 months = 24000; 6%=1440; net=22560"],
+    ["O23", "Alt CLIFF: 19y -> 6 months (€24,000 gross)", {"regime": "alt", "serviceYears": "19"}, {"altMonths": 6, "grossPayoutEur": 2400000, "taxEur": 144000, "netAfter6PctTaxEur": 2256000, "isCashPayoutEligible": true}, "AngG § 23 19y stays at 6 months"],
+    ["O24", "Alt CLIFF: 20y -> 9 months (€36,000 gross, €33,840 net)", {"regime": "alt", "serviceYears": "20"}, {"altMonths": 9, "grossPayoutEur": 3600000, "taxEur": 216000, "netAfter6PctTaxEur": 3384000, "isCashPayoutEligible": true}, "AngG § 23 >=20y yields 9 months = 36000; 6%=2160; net=33840"],
+    ["O25", "Alt CLIFF: 24y -> 9 months (€36,000 gross)", {"regime": "alt", "serviceYears": "24"}, {"altMonths": 9, "grossPayoutEur": 3600000, "taxEur": 216000, "netAfter6PctTaxEur": 3384000, "isCashPayoutEligible": true}, "AngG § 23 24y stays at 9 months"],
+    ["O26", "Alt, 30y -> capped at 12 months (€48,000 gross)", {"regime": "alt", "serviceYears": "30"}, {"altMonths": 12, "grossPayoutEur": 4800000, "taxEur": 288000, "netAfter6PctTaxEur": 4512000, "isCashPayoutEligible": true}, "AngG § 23 >=25y capped at 12 months = 48000"],
+    ["O27", "Alt, mutual agreement, 15y, €5,000/mo -> 6m = €30,000 gross, €28,200 net", {"regime": "alt", "terminationType": "mutual_agreement", "serviceYears": "15", "monthlyGrossEur": "5000.00"}, {"altMonths": 6, "grossPayoutEur": 3000000, "taxEur": 180000, "netAfter6PctTaxEur": 2820000, "isCashPayoutEligible": true}, "Mutual agreement preserves Alt entitlement: 5000*6=30000; 6%=1800; net=28200"],
+    ["O28", "Alt, employee resignation, 25y -> €0 forfeited", {"regime": "alt", "terminationType": "employee_resignation", "serviceYears": "25"}, {"altMonths": 0, "grossPayoutEur": 0, "taxEur": 0, "netAfter6PctTaxEur": 0, "isCashPayoutEligible": false}, "Employee resignation forfeits Alt even at 25y"],
+    ["O29", "Alt ignores salariesPerYear=12 and priorFundBalanceEur=5000", {"regime": "alt", "serviceYears": "10", "salariesPerYear": "12", "priorFundBalanceEur": "5000.00"}, {"altMonths": 4, "grossPayoutEur": 1600000, "taxEur": 96000, "netAfter6PctTaxEur": 1504000, "annualBmsvgContribEur": 0, "taxFreeTransferEur": 0, "isCashPayoutEligible": true}, "Alt is direct employer severance independent of BMSVG fields"],
+    ["O30", "ZERO BOUNDARY: Neu, €0 salary, 0y, €0 prior -> all zeros", {"monthlyGrossEur": "0.00", "serviceYears": "0", "priorFundBalanceEur": "0.00"}, {"annualBmsvgContribEur": 0, "accruedNeuContribEur": 0, "grossPayoutEur": 0, "taxEur": 0, "netAfter6PctTaxEur": 0, "taxFreeTransferEur": 0, "altMonths": 0, "isCashPayoutEligible": false}, "Zero inputs produce zero outputs safely"],
+    ["O31", "ZERO BOUNDARY: Alt, €0 salary, 25y -> 12 months, €0 gross", {"regime": "alt", "monthlyGrossEur": "0.00", "serviceYears": "25"}, {"altMonths": 12, "grossPayoutEur": 0, "taxEur": 0, "netAfter6PctTaxEur": 0, "isCashPayoutEligible": true}, "12 months * €0 = €0"],
+    ["O32", "MAX BOUNDARY: Alt, €100,000/mo, 50y -> 12m = €1,200,000 gross", {"regime": "alt", "monthlyGrossEur": "100000.00", "serviceYears": "50"}, {"altMonths": 12, "grossPayoutEur": 120000000, "taxEur": 7200000, "netAfter6PctTaxEur": 112800000, "isCashPayoutEligible": true}, "100000*12=1200000; 6%=72000; net=1128000"],
+    ["O33", "WINDOW START 2026-01-01: Default Neu", {}, {"annualBmsvgContribEur": 85680, "grossPayoutEur": 849660, "taxEur": 50980, "netAfter6PctTaxEur": 798680}, "Active on effective start date 2026-01-01", "2026-01-01", "boundary"],
+    ["O34", "WINDOW END 2026-12-31: Alt 10y", {"regime": "alt", "serviceYears": "10"}, {"altMonths": 4, "grossPayoutEur": 1600000, "taxEur": 96000, "netAfter6PctTaxEur": 1504000}, "Active on effective end date 2026-12-31", "2026-12-31", "boundary"]
+  ]
+}

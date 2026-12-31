@@ -1,323 +1,228 @@
 <!doctype html>
-<html lang="en">
+<html lang="de" data-region="AT">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Austria BMSVG Abfertigung Neu calculator: 1.53% employer contributions on 14 salaries, 36-month payout eligibility check, and 6% cash payout tax vs. tax-free transfer. 100% local and offline.">
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="description" content="Calculate Austrian Abfertigung Neu (1.53% BMSVG on 14/12 salaries, 36-month eligibility, 6% flat tax vs. 0% transfer) and Abfertigung Alt (AngG § 23: 2–12 monthly salaries for pre-2003 contracts) offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="AT Abfertigung Neu Calc">
-  <meta property="og:description" content="Calculate Austrian BMSVG Abfertigung Neu contributions (1.53% × 14 salaries), 3-year eligibility, and 6% tax vs. tax-free transfer offline.">
-  <title>AT Abfertigung Neu Calc</title>
+  <meta property="og:title" content="Abfertigung Neu &amp; Alt Rechner Österreich (2026)">
+  <meta property="og:description" content="Offline calculator for Austrian Abfertigung Neu (BMSVG 1.53%) and Abfertigung Alt (AngG § 23: 2–12 months) with 6% flat wage tax.">
+  <title>Abfertigung Neu &amp; Alt Rechner Österreich (2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
-  <script defer src="./versions.js"></script>
   <!-- /web:head -->
 </head>
 <body>
-  <main data-region="AT">
-    <header class="app-header">
+  <a class="skip-link" href="#main" data-text="skipToMain">Zum Rechner springen</a>
+  <main id="main">
+    <header class="topbar">
       <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2.5"/>
-          <path d="M7 9h10M7 13h6M7 17h4"/>
-          <circle cx="16.5" cy="15.5" r="2"/>
-        </svg>
-        <strong data-text="appTitle">Abfertigung Neu</strong>
-        <span class="region-pill" dir="ltr">AT</span>
-        <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta <span class="byline">by TaiOne</span></small>
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M7 8h10M7 12h10M7 16h6" fill="none"></path>
+          </svg>
+          <strong data-text="appName">Abfertigung Neu &amp; Alt 2026</strong>
+        </div>
+        <span class="sub" data-text="appSub">Österreich · BMSVG 1,53 % (Neu) &amp; AngG § 23 (Alt: 2–12 Monate) · 6 % Steuer</span>
       </div>
-      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Sprache</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="de" selected>Deutsch</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="at-abfertigung-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline-Version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Info</button>
+      </div>
     </header>
 
-    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 3L2 20h20L12 3z"/>
-        <path d="M12 9v5M12 17.5h.01"/>
-      </svg>
-      <span id="lawReviewText"></span>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">BMSVG Neu (1,53 % ab 2. Monat · 36 Monate · 0 % Übertrag) &amp; AngG § 23 Alt (2–12 Monate · 0 € Selbstkündigung) · 6 % § 67 EStG</span>
     </div>
 
-    <div class="print-banner">
-      <h1 data-text="printTitle">Abfertigung Neu – Berechnungsübersicht (BMSVG)</h1>
-      <p id="printSub"></p>
-    </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-    <nav class="tabs" role="tablist" aria-label="Views">
-      <button id="tabInputs" type="button" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="tabInputs">Inputs &amp; Check</button>
-      <button id="tabResults" type="button" role="tab" aria-selected="false" aria-controls="panelResults" data-text="tabResults">Result &amp; Compare</button>
-    </nav>
+    <section class="mobile-summary-strip" aria-label="Abfertigung Summary">
+      <div class="ms-item"><span data-text="msGross">Brutto</span><strong id="msGrossVal">€ 8,496.60</strong></div>
+      <div class="ms-item"><span data-text="msNet">Netto (6 %)</span><strong id="msNetVal">€ 7,986.80</strong></div>
+      <div class="ms-item"><span data-text="msMeta">Beitrag / Mon.</span><strong id="msMetaVal">€ 856.80/J</strong></div>
+    </section>
 
-    <div id="mobileBar" class="mobile-bar">
-      <div class="mobile-bar-info">
-        <span id="mobileBarBadge" class="mobile-pill"></span>
-        <strong id="mobileBarAmount" class="tabular" dir="ltr">0,00 €</strong>
-      </div>
-      <button id="mobileViewBtn" type="button" class="btn-primary" data-text="mobileViewBtn">Compare →</button>
-    </div>
-
-    <div class="workspace">
-      <section id="panelInputs" class="panel is-active" aria-labelledby="tabInputs">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" data-text="cardEmployment">Employment &amp; Salary</h2>
-              <p class="region-note" data-text="regionTag">Austria · BMSVG (1.53% · 14 salaries)</p>
-            </div>
-            <div class="head-actions">
-              <button id="loadSampleBtn" type="button" class="btn-ghost" data-text="loadSample">Sample</button>
-              <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="reset">Clear</button>
-            </div>
-          </div>
-
-          <div class="preset-row" role="group" aria-label="Scenarios">
-            <button id="presetStandard" type="button" class="chip-btn" data-text="presetStandard">5y Employer Term.</button>
-            <button id="presetShort" type="button" class="chip-btn" data-text="presetShort">2y + Prior Fund</button>
-            <button id="presetResign" type="button" class="chip-btn" data-text="presetResign">Resignation</button>
-          </div>
-
-          <div class="form-grid">
-            <div class="field-row two-col">
-              <label class="field">
-                <span data-text="grossLabel">Monthly gross salary (EUR)</span>
-                <input id="grossMonthly" type="text" inputmode="decimal" autocomplete="off" size="1" dir="ltr" placeholder="3400,00">
-              </label>
-              <div class="field">
-                <span class="field-label" data-text="salariesLabel">Salaries per year</span>
-                <div class="seg-group" role="group" aria-labelledby="salariesLabelText">
-                  <span id="salariesLabelText" class="sr-only" data-text="salariesLabel">Salaries per year</span>
-                  <button id="sal14Btn" type="button" class="seg-btn is-selected" data-text="salaries14">14× Standard (AT)</button>
-                  <button id="sal12Btn" type="button" class="seg-btn" data-text="salaries12">12× (no bonuses)</button>
-                </div>
-              </div>
-            </div>
-            <p class="field-hint" data-text="grossHint">1.53% employer contribution across all 14 salaries (incl. 13th/14th bonus).</p>
-
-            <div class="field-row two-col">
-              <label class="field">
-                <span data-text="startDateLabel">Start date</span>
-                <input id="startDate" type="date" size="1" dir="ltr">
-              </label>
-              <label class="field">
-                <span data-text="endDateLabel">End date</span>
-                <input id="endDate" type="date" size="1" dir="ltr">
-              </label>
-            </div>
-            <p id="spanSummary" class="span-pill tabular"></p>
-          </div>
-
-          <details id="priorDetails" class="sub-details">
-            <summary data-text="priorTitle">Prior fund &amp; yield estimate (optional)</summary>
-            <div class="form-grid details-body">
-              <div class="field-row three-col">
-                <label class="field">
-                  <span data-text="priorMonthsLabel">Prior contributory months</span>
-                  <input id="priorMonths" type="text" inputmode="numeric" autocomplete="off" size="1" dir="ltr" placeholder="0">
-                </label>
-                <label class="field">
-                  <span data-text="priorBalanceLabel">Carried-over balance (EUR)</span>
-                  <input id="priorBalance" type="text" inputmode="decimal" autocomplete="off" size="1" dir="ltr" placeholder="0,00">
-                </label>
-                <label class="field">
-                  <span data-text="returnLabel">Est. net return p.a. (%)</span>
-                  <input id="annualReturn" type="text" inputmode="decimal" autocomplete="off" size="1" dir="ltr" placeholder="0,0">
-                </label>
-              </div>
-            </div>
-          </details>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">System, Beendigung &amp; Gehalt (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Zurücksetzen</button>
         </div>
 
-        <div class="card">
-          <h2 class="card-title" data-text="cardExit">Exit Reason &amp; Exceptions (§ 14 BMSVG)</h2>
-          <div class="form-grid">
-            <label class="field">
-              <span data-text="exitReasonLabel">Termination / exit type</span>
-              <select id="exitReason">
-                <option value="employer_termination" data-text="exit_employer_termination"></option>
-                <option value="mutual" data-text="exit_mutual"></option>
-                <option value="fixed_term" data-text="exit_fixed_term"></option>
-                <option value="employee_resignation" data-text="exit_employee_resignation"></option>
-                <option value="retirement" data-text="exit_retirement"></option>
-                <option value="justified_dismissal" data-text="exit_justified_dismissal"></option>
-              </select>
-            </label>
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="neu10y" data-text="presetNeu10y">Neu 10 J. (AG-Künd.)</button>
+          <button type="button" class="chip" data-preset="alt10y" data-text="presetAlt10y">Alt 10 J. (4 Mon.)</button>
+          <button type="button" class="chip" data-preset="alt25y" data-text="presetAlt25y">Alt 25 J. (12 Mon.)</button>
+          <button type="button" class="chip" data-preset="altResign" data-text="presetAltResign">Alt Selbstkündigung</button>
+        </div>
 
-            <details id="exceptionsDetails" class="sub-details">
-              <summary data-text="exceptionsSummary">Statutory exceptions (§ 6 &amp; § 14(2) BMSVG)</summary>
-              <div class="checks-stack details-body">
-                <label class="check-row">
-                  <input id="firstMonthExempt" type="checkbox" checked>
-                  <span data-text="firstMonthExemptLabel">1st employment month exempt (§ 6(1) BMSVG)</span>
-                </label>
-                <label class="check-row">
-                  <input id="parentalPartTime" type="checkbox">
-                  <span data-text="parentalPartTimeLabel">Resignation during parental part-time (MSchG/VKG)</span>
-                </label>
-                <label class="check-row">
-                  <input id="fiveYearDormant" type="checkbox">
-                  <span data-text="fiveYearDormantLabel">≥ 5 years without BMSVG contributions (dormant right)</span>
-                </label>
-              </div>
-            </details>
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="regime" data-text="lblRegime">Abfertigungssystem</label>
+            <select id="regime" name="regime">
+              <option value="neu" data-text="regNeu" selected>Abfertigung Neu (BMSVG)</option>
+              <option value="alt" data-text="regAlt">Abfertigung Alt (AngG §23)</option>
+            </select>
+            <small class="hint" data-text="hintRegime">Neu: Dienstverträge ab 01.01.2003 (1,53 % BV-Kasse). Alt: Verträge vor 01.01.2003 (2–12 Monatsentgelte).</small>
+          </div>
+          <div class="field field-wide">
+            <label for="terminationType" data-text="lblTermination">Beendigungsart</label>
+            <select id="terminationType" name="terminationType">
+              <option value="employer_dismissal" data-text="termEmployer" selected>Arbeitgeberkündigung</option>
+              <option value="mutual_agreement" data-text="termMutual">Einvernehmliche Lösung</option>
+              <option value="employee_resignation" data-text="termResign">Selbstkündigung</option>
+            </select>
+            <small class="hint" data-text="hintTermination">Alt: Selbstkündigung führt zu 0 € Anspruch (§ 23 Abs. 7 AngG). Neu: Kapital bleibt in der BV-Kasse erhalten.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="salariesPerYear" data-text="lblSalaries">Gehälter pro Jahr (BMSVG)</label>
+            <select id="salariesPerYear" name="salariesPerYear">
+              <option value="14" data-text="sal14" selected>14× Gehälter (AT Standard)</option>
+              <option value="12" data-text="sal12">12× Gehälter (ohne SZ)</option>
+            </select>
+            <small class="hint" data-text="hintSalaries">Gilt für Abfertigung Neu: 1,53 % Beitrag auf laufendes Gehalt inkl. 13./14. Sonderzahlung (Standard 14×).</small>
+          </div>
+          <div class="field">
+            <label for="monthlyGrossEur" data-text="lblMonthlyGross">Monatsbrutto (EUR)</label>
+            <input id="monthlyGrossEur" name="monthlyGrossEur" type="text" inputmode="decimal" autocomplete="off" value="4000.00">
+            <small class="hint" data-text="hintMonthlyGross">Reguläres Bruttomonatsgehalt (0–1.000.000 EUR, ohne Tausenderpunkte).</small>
+          </div>
+          <div class="field">
+            <label for="serviceYears" data-text="lblServiceYears">Dienstjahre (0–50)</label>
+            <input id="serviceYears" name="serviceYears" type="text" inputmode="numeric" autocomplete="off" value="10">
+            <small class="hint" data-text="hintServiceYears">Vollendete Dienstjahre beim aktuellen Arbeitgeber.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="priorFundBalanceEur" data-text="lblPriorFund">Vorhandenes BV-Kapital (EUR)</label>
+            <input id="priorFundBalanceEur" name="priorFundBalanceEur" type="text" inputmode="decimal" autocomplete="off" value="0.00">
+            <small class="hint" data-text="hintPriorFund">Optionales übernommenes BV-Kassen-Guthaben aus früheren Dienstverhältnissen (nur Abfertigung Neu).</small>
+          </div>
+        </div>
+
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">In diesem Browser speichern</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Gespeicherte Daten löschen</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Löschen bestätigen?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Abbrechen</button>
           </div>
         </div>
       </section>
 
-      <section id="panelResults" class="panel" aria-labelledby="tabResults">
-        <div class="card hero-card">
-          <div class="hero-top">
-            <div>
-              <span class="hero-kicker" data-text="grossCapitalLabel">Estimated gross capital</span>
-              <output id="grossCapitalValue" class="hero-amount tabular" dir="ltr">0,00 €</output>
-              <p id="monthlyRateMeta" class="hero-sub tabular"></p>
-            </div>
-            <span id="eligibilityBadge" class="status-badge is-ok" data-text="badgeEligible">Payout eligible</span>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Abfertigung Berechnung (2026)</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Kopieren</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">CSV-Export</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Teilen</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">A4 drucken</button>
           </div>
+        </div>
 
-          <div class="meter-block">
-            <div class="meter-head">
-              <span data-text="meterLabel">3-year eligibility (36 contributory months)</span>
-              <strong id="meterProgress" class="tabular" dir="ltr">0 / 36</strong>
-            </div>
-            <div class="bar-track" aria-hidden="true">
-              <div id="meterBar" class="bar-fill"></div>
-            </div>
-            <p id="eligibilityVerdict" class="verdict"></p>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiGross">Brutto-Abfertigung / Kapital</span>
+            <strong id="kpiGrossVal" class="kpi-value">€ 8,496.60</strong>
           </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNet">Netto-Auszahlung (nach 6 %)</span>
+            <strong id="kpiNetVal" class="kpi-value">€ 7,986.80</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiTax">6 % Lohnsteuer (§ 67 EStG)</span>
+            <strong id="kpiTaxVal" class="kpi-value">€ 509.80</strong>
+          </div>
+          <div class="kpi">
+            <span id="kpiSecondaryLabel" class="kpi-label" data-text="kpiSecondaryNeu">BMSVG Jahresbeitrag (1,53 %)</span>
+            <strong id="kpiSecondaryVal" class="kpi-value">€ 856.80</strong>
+          </div>
+        </div>
 
-          <dl class="breakdown-row tabular">
-            <div>
-              <dt data-text="breakdownContrib">Employer 1.53%</dt>
-              <dd id="contribSumValue" dir="ltr">0,00 €</dd>
-            </div>
-            <div>
-              <dt data-text="breakdownPrior">Prior balance</dt>
-              <dd id="priorSumValue" dir="ltr">0,00 €</dd>
-            </div>
-            <div>
-              <dt data-text="breakdownGain">Est. return</dt>
-              <dd id="gainSumValue" dir="ltr">0,00 €</dd>
-            </div>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Gesetzliche Berechnungsdetails (BMSVG / AngG § 23 / § 67 EStG)</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowRegime">Angewandtes System</dt><dd id="rowRegimeVal">—</dd></div>
+            <div><dt data-text="rowTermination">Beendigungsart</dt><dd id="rowTerminationVal">—</dd></div>
+            <div><dt data-text="rowAnnualBmsvg">Jährlicher AG-Beitrag (1,53 % BMSVG)</dt><dd id="rowAnnualBmsvgVal">—</dd></div>
+            <div><dt data-text="rowAccruedNeu">Angesparte BMSVG-Beiträge (ab 2. Monat)</dt><dd id="rowAccruedNeuVal">—</dd></div>
+            <div><dt data-text="rowAltMonths">Abfertigung Alt Staffel (AngG § 23)</dt><dd id="rowAltMonthsVal">—</dd></div>
+            <div><dt data-text="rowGross">Brutto-Auszahlung / Kapital</dt><dd id="rowGrossVal">—</dd></div>
+            <div><dt data-text="rowTax">6 % feste Lohnsteuer (§ 67 EStG)</dt><dd id="rowTaxVal">—</dd></div>
+            <div><dt data-text="rowNet">Netto bei Barauszahlung</dt><dd id="rowNetVal">—</dd></div>
+            <div><dt data-text="rowTransfer">Steuerfreie Veranlagung / Übertrag (0 %)</dt><dd id="rowTransferVal">—</dd></div>
+            <div><dt data-text="rowEligibility">Sofortige Barauszahlung</dt><dd id="rowEligibilityVal">—</dd></div>
           </dl>
         </div>
 
-        <div class="card compare-card">
-          <h2 class="card-title" data-text="compareTitle">Cash Payout vs. Tax-Free Transfer</h2>
-          <div class="compare-grid">
-            <div id="cashOptionBox" class="option-box">
-              <div class="option-head">
-                <strong data-text="optCashTitle">Cash Payout</strong>
-                <span id="cashTag" class="pill-tag is-tax" data-text="optCashTag">6% Flat Tax</span>
-              </div>
-              <div class="option-metric">
-                <span class="metric-label" data-text="netPayoutLabel">Net payout</span>
-                <strong id="netPayoutValue" class="metric-value tabular" dir="ltr">0,00 €</strong>
-              </div>
-              <div class="option-sub tabular">
-                <span data-text="taxDeductedLabel">6% wage tax</span>:
-                <span id="taxAmountValue" dir="ltr">0,00 €</span>
-              </div>
-              <p id="cashOptionNote" class="option-note"></p>
-            </div>
-
-            <div class="option-box is-transfer">
-              <div class="option-head">
-                <strong data-text="optTransferTitle">Tax-Free Transfer</strong>
-                <span class="pill-tag is-free" data-text="optTransferTag">0% Tax</span>
-              </div>
-              <div class="option-metric">
-                <span class="metric-label" data-text="transferAmountLabel">Transferred amount (100%)</span>
-                <strong id="transferValue" class="metric-value tabular" dir="ltr">0,00 €</strong>
-              </div>
-              <div class="option-sub tabular">
-                <span data-text="taxSavedLabel">Tax saved vs. cash</span>:
-                <strong id="taxSavedValue" class="save-accent" dir="ltr">+ 0,00 €</strong>
-              </div>
-              <p class="option-note" data-text="optTransferNote"></p>
-            </div>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Zwischenablage blockiert — Text unten markieren und kopieren:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Schließen</button>
           </div>
-
-          <p class="disposition-note" data-text="dispositionNote"></p>
-
-          <div class="action-row">
-            <button id="printBtn" type="button" class="btn-primary" data-text="printBtn">Print / A4 PDF</button>
-            <button id="copyBtn" type="button" class="btn-secondary" data-text="copyBtn">Copy summary</button>
-            <button id="csvBtn" type="button" class="btn-secondary" data-text="csvBtn">CSV</button>
-          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
-
-        <p id="mainDisclaimer" class="disclaimer"></p>
       </section>
     </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Rechtsgrundlagen (2026) &amp; Grenzen</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.arbeiterkammer.at/beratung/arbeitundrecht/abfertigung/Abfertigung_Neu.html" target="_blank" rel="noopener noreferrer">Arbeiterkammer Österreich — Abfertigung Neu (BMSVG 1,53 % Beitrag ab 2. Monat &amp; 6 % Lohnsteuer)</a></li>
+        <li><a href="https://www.arbeiterkammer.at/beratung/arbeitundrecht/abfertigung/Abfertigung_Alt.html" target="_blank" rel="noopener noreferrer">Arbeiterkammer Österreich — Abfertigung Alt (AngG § 23: 2–12 Monatsentgelte &amp; Verlust bei Selbstkündigung)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog" class="dialog-head">
-      <h2 id="guide" data-text="help">Help &amp; Settings</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <div class="dialog-controls">
-      <label class="lang-row">
-        <span data-text="language">Language</span>
-        <select id="language" aria-label="Language"></select>
-      </label>
-      <button id="share" type="button" class="btn-secondary" data-text="share">Share tool</button>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Info</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Schließen</button>
     </div>
-
-    <div class="guide-body">
-      <h3 data-text="guideTitle">Legal Summary &amp; Reference (Austria)</h3>
-      <p data-text="guideBody1"></p>
-      <p data-text="guideBody2"></p>
-      <p data-text="guideBody3"></p>
-      <p id="dialogDisclaimer" class="disclaimer"></p>
-    </div>
-
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>at-abfertigung-bmsvg-angg-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="at-abfertigung.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatische Online-Updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Nach Updates suchen</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=at-abfertigung&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

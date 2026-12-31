@@ -1,0 +1,69 @@
+{
+  "version": "1.1.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "AT-EUR-SALARY: Strict non-negative EUR parser (0.00..1000000.00, 2 decimal places / cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "regimeField": {
+      "kind": "field",
+      "basis": "Austrian severance regime enum (neu / alt)",
+      "regional": true
+    },
+    "terminationTypeField": {
+      "kind": "field",
+      "basis": "Termination type enum (employer_dismissal / mutual_agreement / employee_resignation)",
+      "regional": true
+    },
+    "salariesPerYearField": {
+      "kind": "field",
+      "basis": "Annual salary multiplier enum for BMSVG (14 / 12)",
+      "regional": true
+    },
+    "monthlyGrossEurField": {
+      "kind": "field",
+      "basis": "Monthly gross salary in EUR (0.00..1000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "serviceYearsField": {
+      "kind": "field",
+      "basis": "Completed years of continuous service (integer 0..50)",
+      "regional": true
+    },
+    "priorFundBalanceEurField": {
+      "kind": "field",
+      "basis": "Carried-over BV-Kasse balance in EUR (0.00..1000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "neu36MonthCliff": {
+      "kind": "boundary",
+      "basis": "BMSVG § 6(1) + § 14(2): Month 1 exempt so 3y = 35 contributory months (<36 -> false), 4y = 47 contributory months (>=36 -> true)",
+      "regional": true
+    },
+    "altZeroToOneYear": {
+      "kind": "boundary",
+      "basis": "BMSVG Month 1 exempt: 0y=0m (€0), 1y=11m (€785.40), 2y=23m (€1,642.20)",
+      "regional": true
+    }
+  }
+}

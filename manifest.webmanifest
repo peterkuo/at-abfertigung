@@ -1,22 +1,29 @@
 {
-  "name": "AT Abfertigung Neu Calc",
-  "short_name": "Abfertigung AT",
-  "lang": "en",
-  "start_url": "./",
+  "name": "Austria Abfertigung Neu & Alt Severance Calculator (2026)",
+  "short_name": "AT Abfertigung 2026",
+  "description": "Calculate Austrian Abfertigung Neu (1.53% BMSVG on 14/12 salaries, 36-month eligibility, 6% flat tax vs. 0% transfer) and Abfertigung Alt (AngG § 23: 2–12 monthly salaries for pre-2003 contracts) offline.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f6f4ef",
+  "theme_color": "#b91c1c",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

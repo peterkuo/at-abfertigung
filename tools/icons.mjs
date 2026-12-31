@@ -1,4 +1,4 @@
-// Stylized Austrian Abfertigung Neu ledger/bar mark for app icons.
+// Austria Abfertigung Neu & Alt emblem icon generator (180, 192, 512 PNG)
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -7,7 +7,6 @@ function number(n) {
   b.writeUInt32BE(n);
   return b;
 }
-
 function chunk(type, data) {
   const input = Buffer.concat([Buffer.from(type), data]);
   return Buffer.concat([number(data.length), input, number(crc32(input))]);
@@ -18,21 +17,21 @@ for (const n of [180, 192, 512]) {
   const data = Buffer.alloc((n * 3 + 1) * n);
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
-      const nx = (x + 0.5) / n;
-      const ny = (y + 0.5) / n;
-      // Card silhouette in warm paper (#f5f3ec) on alpine green (#2c4f40)
-      const inCard = nx >= 0.22 && nx <= 0.78 && ny >= 0.18 && ny <= 0.82;
-      const bar1 = nx >= 0.31 && nx <= 0.69 && ny >= 0.30 && ny <= 0.37;
-      const bar2 = nx >= 0.31 && nx <= 0.57 && ny >= 0.44 && ny <= 0.51;
-      const bar3 = nx >= 0.31 && nx <= 0.50 && ny >= 0.58 && ny <= 0.65;
-      // Accent circle (6% / 1.53% badge)
-      const dx = nx - 0.62;
-      const dy = ny - 0.64;
-      const badge = dx * dx + dy * dy <= 0.085 * 0.085;
-      let color = 0x2c4f40;
-      if (inCard) color = 0xf5f3ec;
-      if (bar1 || bar2 || bar3) color = 0x2c4f40;
-      if (badge) color = 0xb8863b;
+      const nx = (x + 0.5) / n - 0.5;
+      const ny = (y + 0.5) / n - 0.5;
+      const adx = Math.abs(nx);
+      const ady = Math.abs(ny);
+      // Austrian red-white-red inspired shield with document bars
+      let color = 0xb91c1c; // Austrian Crimson
+      if (ady <= 0.14) color = 0xf6f4ef; // Center white stripe
+      const inCard = adx <= 0.28 && ady <= 0.32;
+      const inBorder = adx <= 0.32 && ady <= 0.36 && !inCard;
+      const inBar1 = adx <= 0.18 && ny >= -0.18 && ny <= -0.12;
+      const inBar2 = adx <= 0.18 && ny >= -0.03 && ny <= 0.03;
+      const inBar3 = nx >= -0.18 && nx <= 0.06 && ny >= 0.12 && ny <= 0.18;
+      if (inBorder) color = 0x1b2430;
+      else if (inCard) color = 0xffffff;
+      if (inBar1 || inBar2 || inBar3) color = 0xb91c1c;
       data.writeUIntBE(color, y * (n * 3 + 1) + 1 + x * 3, 3);
     }
   }

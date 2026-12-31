@@ -1,0 +1,72 @@
+{
+  "slug": "at-abfertigung",
+  "region": "AT",
+  "modelFamily": "M11",
+  "defaultLang": "de",
+  "themeColor": "#b91c1c",
+  "bgColor": "#f6f4ef",
+  "displayNameEn": "Austria Abfertigung Neu & Alt Severance Calculator (2026)",
+  "displayNameZh": "奧地利離職金 Abfertigung Neu／Alt 試算 (2026)",
+  "shortName": "AT Abfertigung 2026",
+  "descriptionEn": "Calculate Austrian Abfertigung Neu (1.53% BMSVG on 14/12 salaries, 36-month eligibility, 6% flat tax vs. 0% transfer) and Abfertigung Alt (AngG § 23: 2–12 monthly salaries for pre-2003 contracts) offline.",
+  "langs": ["de", "en", "zh-TW"],
+  "presets": {
+    "neu10y": {
+      "regime": "neu",
+      "terminationType": "employer_dismissal",
+      "salariesPerYear": "14",
+      "monthlyGrossEur": "4000.00",
+      "serviceYears": "10",
+      "priorFundBalanceEur": "0.00"
+    },
+    "alt10y": {
+      "regime": "alt",
+      "terminationType": "employer_dismissal",
+      "salariesPerYear": "14",
+      "monthlyGrossEur": "4000.00",
+      "serviceYears": "10",
+      "priorFundBalanceEur": "0.00"
+    },
+    "alt25y": {
+      "regime": "alt",
+      "terminationType": "employer_dismissal",
+      "salariesPerYear": "14",
+      "monthlyGrossEur": "4000.00",
+      "serviceYears": "25",
+      "priorFundBalanceEur": "0.00"
+    },
+    "altResign": {
+      "regime": "alt",
+      "terminationType": "employee_resignation",
+      "salariesPerYear": "14",
+      "monthlyGrossEur": "4000.00",
+      "serviceYears": "10",
+      "priorFundBalanceEur": "0.00"
+    }
+  },
+  "directoryNames": {
+    "en": "AT Abfertigung Neu & Alt Calc",
+    "zh-TW": "奧地利離職金 Abfertigung Neu／Alt",
+    "zh-CN": "奥地利离职金 Abfertigung Neu／Alt",
+    "ja": "オーストリア退職金 Abfertigung",
+    "ko": "오스트리아 퇴직금 Abfertigung",
+    "es": "Indemnización Austria Abfertigung",
+    "pt": "Indenização Áustria Abfertigung",
+    "fr": "Indemnité Autriche Abfertigung",
+    "de": "Abfertigung Neu & Alt Rechner (AT)",
+    "it": "Liquidazione Austria Abfertigung",
+    "ru": "Выходное пособие Австрии (AT)",
+    "tr": "Avusturya Kıdem Tazminatı (AT)",
+    "ar": "مكافأة نهاية الخدمة النمسا",
+    "hi": "ऑस्ट्रिया विदाई राशि (AT)",
+    "bn": "অস্ট্রিয়া বিদায়ী ভাতা (AT)",
+    "id": "Pesangon Austria Abfertigung",
+    "vi": "Trợ cấp thôi việc Áo (AT)",
+    "th": "เงินชดเชยเลิกจ้างออสเตรีย (AT)"
+  },
+  "lawScopeZh": "奧地利 Abfertigung Neu（BMSVG 1.53% 雇主提撥、第 2 個月起算、14／12 薪、36 個月領現門檻、6% 單一稅率 vs. 0% 免稅續存）與 Abfertigung Alt（AngG § 23 舊制 2–12 個月資遣費、自願離職歸零、6% 單一稅率）2026 之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "奧地利 Abfertigung Neu 與 Alt 離職金 2026 即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（稅前離職金、6% 單一稅後淨額、年提撥／舊制月數）與完整明細",
+  "phoneReasonZh": "行動裝置快速比較奧地利新舊制離職金（BMSVG 1.53% 與 AngG § 23）稅前與 6% 稅後淨額",
+  "desktopReasonZh": "桌面瀏覽器核對奧地利 2026 新舊制離職金條文、36 個月領現資格與列印存檔"
+}
